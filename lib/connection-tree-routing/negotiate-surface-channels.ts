@@ -71,7 +71,8 @@ const array: SearchProfile = {
   ...matched,
   via: 1.5,
   distance: 1.65,
-  maxRounds: 320,
+  // Allow five congestion cycles, still bounded by the expansion budget.
+  maxRounds: 500,
   maxExpansions: 120_000_000,
 }
 
@@ -464,11 +465,23 @@ function* searchNet(
   search: ChannelSearch,
 ): Generator<void, ChannelBranch[] | null> {
   if (search.buffers.profile === branched) return yield* searchBranches(search)
+  const [from, to] = search.channel.connection.pointsToConnect
+  if (search.channel.pending?.length) {
+    // Branches grow toward the attached pad. Keep the main path oriented
+    // from the first requested pad to the second on both search passes.
+    const branches = yield* searchBranches({
+      ...search,
+      reverse: !search.reverse,
+    })
+    if (!branches?.length) return null
+    const { path } = branches[0]!
+    if (search.reverse) path.cells.reverse()
+    branches[0] = { from: from!, to: to!, path }
+    return branches
+  }
   const path = yield* searchChannel(search)
   if (!path) return null
-  const from = search.channel.connection.pointsToConnect[0]!
-  const to = search.channel.connection.pointsToConnect[1]!
-  return [{ from, to, path }]
+  return [{ from: from!, to: to!, path }]
 }
 
 export function* negotiateSurfaceChannels({
@@ -512,6 +525,14 @@ function* negotiateChannels({
   const buffers = searchBuffers(grid, profile)
   const paths: ChannelBranch[][] = []
   let active = channels.map((_, index) => index)
+  // Reserve scarce launch sites for required layer changes first. Later
+  // rounds prioritize the channels with the most copper conflicts.
+  if (profile === array) {
+    active.sort(
+      (a, b) =>
+        Number(channels[a]!.allowDirect) - Number(channels[b]!.allowDirect),
+    )
+  }
   for (let round = 0; round < profile.maxRounds; round++) {
     // In a saturated two-layer array, let a signal cross temporarily
     // occupied cells again. Accumulated history continues to price them.
