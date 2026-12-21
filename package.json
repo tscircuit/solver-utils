@@ -13,15 +13,20 @@
     ".": "./dist/index.js",
     "./react": "./dist/react/index.js",
     "./runtime/node": "./dist/runtime/node.js",
-    "./runtime/bun": "./dist/runtime/bun.js"
+    "./runtime/bun": "./dist/runtime/bun.js",
+    "./connection-tree-routing": "./dist/connection-tree-routing/index.js",
+    "./connection-tree-routing/internals": "./dist/connection-tree-routing/internals.js"
   },
   "type": "module",
   "scripts": {
     "start": "cosmos",
-    "build": "tsup-node ./lib/index.ts ./lib/runtime/node.ts ./lib/runtime/bun.ts --format esm --dts --clean -d dist && tsup-node ./lib/react/index.ts --format esm --dts -d dist/react",
+    "build": "tsup-node ./lib/index.ts ./lib/runtime/node.ts ./lib/runtime/bun.ts --format esm --dts --clean -d dist && tsup-node ./lib/react/index.ts --format esm --dts -d dist/react && tsup-node ./lib/connection-tree-routing/index.ts ./lib/connection-tree-routing/internals.ts --format esm --dts --splitting -d dist/connection-tree-routing",
     "build:site": "cosmos-export",
     "format": "biome format --write .",
     "format:check": "biome format ."
+  },
+  "dependencies": {
+    "transformation-matrix": "^3.1.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.2.4",
