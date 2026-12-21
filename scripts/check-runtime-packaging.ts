@@ -142,11 +142,13 @@ SolverRuntime.listen()
       `
 import assert from "node:assert/strict"
 import { SolverRuntime as InlineRuntime } from "@tscircuit/solver-utils"
+import { routeConnectionTrees } from "@tscircuit/solver-utils/connection-tree-routing"
 import { SolverRuntime } from "@tscircuit/solver-utils/runtime/${target}"
 import source from "./source-${target}.js"
 import { ParentSolver, SquareSolver } from "./solvers"
 class LocalOnlySolver extends SquareSolver { static solverName = "LocalOnlySolver" }
 InlineRuntime.registerSolver(LocalOnlySolver)
+assert.equal(typeof routeConnectionTrees, "function")
 const inline = new InlineRuntime()
 const threads = new SolverRuntime({ workerSource: source, workerCount: 2, requireWorker: true })
 const flexible = new SolverRuntime({ workerSource: source, workerCount: 1 })

@@ -2,7 +2,6 @@ import {
   applyToPoint,
   compose,
   inverse,
-  type Matrix,
   rotateDEG,
   translate,
 } from "transformation-matrix"
@@ -22,6 +21,15 @@ import type {
   PcbPortId,
   Trace,
 } from "./types"
+interface AffineTransform {
+  a: number
+  b: number
+  c: number
+  d: number
+  e: number
+  f: number
+}
+
 export interface Copper {
   a: Point
   b: Point
@@ -30,8 +38,8 @@ export interface Copper {
   owners: string[]
   rect?: { minX: number; maxX: number; minY: number; maxY: number }
   orientedRect?: {
-    boardToPad: Matrix
-    padToBoard: Matrix
+    boardToPad: AffineTransform
+    padToBoard: AffineTransform
     rect: { minX: number; maxX: number; minY: number; maxY: number }
   }
 }
