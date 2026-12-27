@@ -322,7 +322,11 @@ export class SolverRuntime<
           } else {
             const error = new Error("Invalid solver worker protocol response")
             clearTimeout(timer)
-            reject(error)
+            // Let startWorkers apply the startup policy until the handshake completes.
+            if (!ready) {
+              reject(error)
+              return
+            }
             this.stop(error)
             this.terminateAfterFailure()
           }
