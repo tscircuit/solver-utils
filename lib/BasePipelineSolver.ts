@@ -34,6 +34,7 @@ export abstract class BasePipelineSolver<TInput> extends BaseSolver {
   endTimeOfStage: Record<string, number> = {}
   timeSpentOnStage: Record<string, number> = {}
   firstIterationOfStage: Record<string, number> = {}
+  lastIterationOfStage: Record<string, number> = {}
 
   currentPipelineStageIndex = 0
   inputProblem: TInput
@@ -63,6 +64,7 @@ export abstract class BasePipelineSolver<TInput> extends BaseSolver {
         this.timeSpentOnStage[pipelineStageDef.solverName] =
           this.endTimeOfStage[pipelineStageDef.solverName]! -
           this.startTimeOfStage[pipelineStageDef.solverName]!
+        this.lastIterationOfStage[pipelineStageDef.solverName] = this.iterations
 
         // Automatically store the solver's output
         const output = this.activeSubSolver.getOutput()
@@ -74,6 +76,7 @@ export abstract class BasePipelineSolver<TInput> extends BaseSolver {
         this.activeSubSolver = null
         this.currentPipelineStageIndex++
       } else if (this.activeSubSolver.failed) {
+        this.lastIterationOfStage[pipelineStageDef.solverName] = this.iterations
         this.error = this.activeSubSolver?.error
         this.failed = true
         this.activeSubSolver = null
@@ -124,19 +127,30 @@ export abstract class BasePipelineSolver<TInput> extends BaseSolver {
   > {
     const stats: Record<string, any> = {}
 
-    for (const stage of this.pipelineDef) {
-      const timeSpent = this.timeSpentOnStage[stage.solverName] || 0
-      const firstIteration = this.firstIterationOfStage[stage.solverName] || 0
-      const currentIteration = this.iterations
-      const iterations =
-        stage.solverName === this.getCurrentStageName()
-          ? currentIteration - firstIteration
-          : 0
-      const completed =
-        this.currentPipelineStageIndex >
-        this.pipelineDef.findIndex((s) => s.solverName === stage.solverName)
+    for (const [stageIndex, stage] of this.pipelineDef.entries()) {
+      const stageName = stage.solverName
+      const timeSpent = this.timeSpentOnStage[stageName] || 0
+      const hasStarted = Object.prototype.hasOwnProperty.call(
+        this.firstIterationOfStage,
+        stageName,
+      )
+      const firstIteration = hasStarted
+        ? this.firstIterationOfStage[stageName]!
+        : 0
+      const hasEnded = Object.prototype.hasOwnProperty.call(
+        this.lastIterationOfStage,
+        stageName,
+      )
+      const iterations = !hasStarted
+        ? 0
+        : hasEnded
+          ? this.lastIterationOfStage[stageName]! - firstIteration
+          : stageIndex === this.currentPipelineStageIndex
+            ? this.iterations - firstIteration
+            : 0
+      const completed = this.currentPipelineStageIndex > stageIndex
 
-      stats[stage.solverName] = {
+      stats[stageName] = {
         timeSpent,
         iterations,
         completed,
