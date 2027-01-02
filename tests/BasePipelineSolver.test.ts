@@ -286,6 +286,18 @@ test("BasePipelineSolver phase statistics", () => {
   }
 
   const pipeline = new TestPipelineSolver(input)
+  pipeline.solveUntilStage("stepTwoSolver")
+
+  const midStats = pipeline.getStageStats()
+  expect(midStats.stepOneSolver?.completed).toBe(true)
+  expect(midStats.stepOneSolver?.iterations).toBe(
+    pipeline.getSolver<StepOneSolver>("stepOneSolver")!.iterations,
+  )
+  expect(midStats.stepOneSolver?.iterations).toBeGreaterThan(0)
+  // stepTwoSolver has not been instantiated or stepped yet
+  expect(midStats.stepTwoSolver?.completed).toBe(false)
+  expect(midStats.stepTwoSolver?.iterations).toBe(0)
+
   pipeline.solve()
 
   const stats = pipeline.getStageStats()
@@ -297,6 +309,16 @@ test("BasePipelineSolver phase statistics", () => {
   expect(stats.stepOneSolver?.completed).toBe(true)
   expect(stats.stepTwoSolver?.completed).toBe(true)
   expect(stats.stepThreeSolver?.completed).toBe(true)
+
+  expect(stats.stepOneSolver?.iterations).toBe(
+    pipeline.getSolver<StepOneSolver>("stepOneSolver")!.iterations,
+  )
+  expect(stats.stepTwoSolver?.iterations).toBe(
+    pipeline.getSolver<StepTwoSolver>("stepTwoSolver")!.iterations,
+  )
+  expect(stats.stepThreeSolver?.iterations).toBe(
+    pipeline.getSolver<StepThreeSolver>("stepThreeSolver")!.iterations,
+  )
 
   expect(stats.stepOneSolver?.timeSpent).toBeGreaterThan(0)
   expect(stats.stepTwoSolver?.timeSpent).toBeGreaterThan(0)
